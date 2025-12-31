@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> Happy new year , My bacca pakhi (Epa)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root{--accent:#fb7185;--accent2:#a78bfa;--ink:#0b1020}
+    html,body{height:100%}
+    body{background: radial-gradient(1200px 800px at 20% 0%, rgba(167,139,250,.25), transparent 60%),
+                 radial-gradient(900px 700px at 90% 20%, rgba(251,113,133,.22), transparent 55%),
+                 radial-gradient(900px 700px at 60% 120%, rgba(59,130,246,.16), transparent 60%),
+                 linear-gradient(180deg, #060814 0%, #070a18 30%, #050611 100%);
+         color:#eef2ff;
+         overflow-x:hidden;
+    }
+
+    /* Glass */
+    .glass{background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); backdrop-filter: blur(10px)}
+
+    /* Soft glow */
+    .glow{box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.45), 0 0 80px rgba(251,113,133,.10)}
+
+    /* Animated gradient text */
+    .gradtext{background: linear-gradient(90deg, #fb7185, #a78bfa, #22d3ee, #fb7185);
+      -webkit-background-clip:text; background-clip:text; color:transparent; background-size: 300% 100%;
+      animation: shift 10s ease-in-out infinite;
+    }
+    @keyframes shift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+    /* Floating hearts */
+    .heart{width: 14px; height: 14px; position:absolute; left:0; top:0; transform: rotate(45deg); opacity:.9;
+      filter: drop-shadow(0 6px 14px rgba(251,113,133,.35));
+    }
+    .heart::before, .heart::after{content:""; position:absolute; width: 14px; height: 14px; background: currentColor; border-radius: 50%;}
+    .heart{background: currentColor}
+    .heart::before{left:-7px; top:0}
+    .heart::after{left:0; top:-7px}
+
+    @keyframes floatUp{
+      0%{transform: translate3d(var(--x,0px), 20vh, 0) rotate(45deg) scale(var(--s,1)); opacity:0}
+      10%{opacity:.9}
+      100%{transform: translate3d(var(--x,0px), -120vh, 0) rotate(45deg) scale(var(--s,1)); opacity:0}
+    }
+
+    /* Typewriter caret */
+    .caret::after{content:""; display:inline-block; width:10px; height:1.1em; margin-left:6px;
+      border-left:2px solid rgba(255,255,255,.85); transform: translateY(3px);
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+    /* Sparkle */
+    .sparkle{position: relative;}
+    .sparkle::before,.sparkle::after{content:""; position:absolute; inset:-12px; border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.18), transparent 55%),
+                  radial-gradient(circle at 70% 70%, rgba(251,113,133,.18), transparent 55%),
+                  radial-gradient(circle at 70% 20%, rgba(167,139,250,.14), transparent 55%);
+      filter: blur(8px); opacity:.7; z-index:-1;
+      animation: pulse 4.5s ease-in-out infinite;
+    }
+    .sparkle::after{animation-delay: -2.2s; opacity:.5}
+    @keyframes pulse{0%,100%{transform: scale(1)}50%{transform: scale(1.08)}}
+
+    /* Canvas overlays */
+    #fxCanvas{position:fixed; inset:0; z-index:50; pointer-events:none;}
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .gradtext,.sparkle::before,.sparkle::after{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Floating heart layer -->
+  <div id="heartsLayer" class="fixed inset-0 pointer-events-none z-0"></div>
+
+  <main class="relative z-10">
+    <header class="max-w-6xl mx-auto px-5 pt-10 pb-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+        <div class="space-y-3">
+          <p class="inline-flex items-center gap-2 text-xs tracking-widest uppercase text-white/70">
+            <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+            Notun bochor er bhalobasha
+          </p>
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight">
+            <span class="gradtext">Happy New Year</span>
+            <span class="block text-white">My bacca pakhi, <span class="text-rose-300">Epa</span></span>
+          </h1>
+          <p class="text-white/80 max-w-2xl">
+            Ei page ta sudhu tomar jonno—amar moner shob cheye mishti kotha, ekta chotto surprise, ar ekta promise.
+          </p>
+        </div>
+
+        <div class="glass glow rounded-2xl p-4 sm:p-5 w-full lg:w-[380px]">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs text-white/65">Countdown to next Jan 1</p>
+              <p id="countdown" class="mt-1 text-2xl font-semibold tracking-tight">—</p>
+              <p id="midnightLine" class="text-xs text-white/60 mt-2">Jokhon 0 hoye jabe, fireworks nijey chalu hobe.</p>
+            </div>
+            <button id="surpriseBtn" class="shrink-0 rounded-xl px-4 py-2 font-semibold bg-rose-500/90 hover:bg-rose-400 text-[#0b1020] transition shadow-lg shadow-rose-500/20">
+              Surprise ✦
+            </button>
+          </div>
+          <div class="mt-4 grid grid-cols-3 gap-2">
+            <div class="glass rounded-xl p-3">
+              <p class="text-[11px] text-white/60">Ami</p>
+              <p class="font-semibold">Tomar</p>
+            </div>
+            <div class="glass rounded-xl p-3">
+              <p class="text-[11px] text-white/60">Tumi</p>
+              <p class="font-semibold">Amar</p>
+            </div>
+            <div class="glass rounded-xl p-3">
+              <p class="text-[11px] text-white/60">Amra</p>
+              <p class="font-semibold">Chirodin</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="max-w-6xl mx-auto px-5 pb-10">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Love Letter -->
+        <div class="glass glow rounded-3xl p-6 sm:p-8 sparkle">
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-xl sm:text-2xl font-bold">Amar chithi</h2>
+            <div class="flex items-center gap-2">
+              <button id="typeBtn" class="rounded-xl px-3 py-2 text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition">Type kore dekhao</button>
+              <button id="instantBtn" class="rounded-xl px-3 py-2 text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition">Ekbar e dekhao</button>
+            </div>
+          </div>
+          <p class="text-white/65 mt-2 text-sm">(Bangla, kintu English letters e—jemon tumi bolechile.)</p>
+
+          <div class="mt-5 space-y-4">
+            <p id="letterLine1" class="text-base sm:text-lg leading-relaxed"></p>
+            <p id="letterLine2" class="text-base sm:text-lg leading-relaxed"></p>
+            <p id="letterLine3" class="text-base sm:text-lg leading-relaxed"></p>
+            <p id="letterLine4" class="text-base sm:text-lg leading-relaxed"></p>
+            <p id="letterLine5" class="text-base sm:text-lg leading-relaxed"></p>
+          </div>
+
+          <div class="mt-7 flex flex-wrap gap-3">
+            <button id="kissBtn" class="rounded-2xl px-4 py-3 font-semibold bg-violet-500/80 hover:bg-violet-400 text-[#0b1020] transition shadow-lg shadow-violet-500/20">
+              Ekta Kissi
+            </button>
+            <button id="hugBtn" class="rounded-2xl px-4 py-3 font-semibold bg-cyan-400/80 hover:bg-cyan-300 text-[#0b1020] transition shadow-lg shadow-cyan-400/20">
+              Ekta line
+            </button>
+            <button id="sparkBtn" class="rounded-2xl px-4 py-3 font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition">
+              aro heart
+            </button>
+          </div>
+
+          <div id="feedback" class="mt-4 text-sm text-white/75 min-h-[1.25rem]"></div>
+        </div>
+
+        <!-- Right column -->
+        <div class="space-y-6">
+          <!-- Photo frame -->
+          <div class="glass glow rounded-3xl p-6 sm:p-8">
+            <div class="flex items-center justify-between gap-4">
+              <h2 class="text-xl sm:text-2xl font-bold">Amar Bacca Bow </h2>
+              <label class="rounded-xl px-3 py-2 text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition cursor-pointer">
+                Upload
+                <input id="photoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <p class="text-white/65 mt-2 text-sm"> </p>
+
+            <div class="mt-5 grid sm:grid-cols-5 gap-4 items-start">
+              <div class="sm:col-span-3">
+                <div class="relative rounded-3xl overflow-hidden border border-white/15 bg-white/5 aspect-[4/3]">
+                  <img id="photoPreview" alt="Epa" class="w-full h-full object-cover opacity-90 hidden" />
+                  <div id="photoPlaceholder" class="absolute inset-0 flex items-center justify-center text-center p-6">
+                    <div>
+                      <p class="text-white/80 font-semibold">Ekhane tomar hashir chobi bhalo lagbe</p>
+                      <p class="text-white/55 text-sm mt-1">Upload na korleo chole—tumi to amar chokhe i shob cheye shundor.</p>
+                    </div>
+                  </div>
+                  <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(600px 280px at 30% 20%, rgba(251,113,133,.18), transparent 60%), radial-gradient(600px 280px at 80% 80%, rgba(167,139,250,.14), transparent 60%)"></div>
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <div class="glass rounded-2xl p-4">
+                  <p class="text-xs text-white/60">Aajker special line</p>
+                  <p id="dailyLine" class="mt-2 text-lg font-semibold leading-snug">—</p>
+                  <button id="newLineBtn" class="mt-4 w-full rounded-xl px-3 py-2 font-semibold bg-rose-500/90 hover:bg-rose-400 text-[#0b1020] transition">
+                    Arekta mishti line
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reasons -->
+          <div class="glass glow rounded-3xl p-6 sm:p-8">
+            <div class="flex items-center justify-between gap-4">
+              <h2 class="text-xl sm:text-2xl font-bold">12 ta karon: keno ami tomake bhalobashi</h2>
+              <button id="shuffleReasons" class="rounded-xl px-3 py-2 text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition">Shuffle</button>
+            </div>
+            <div id="reasonsGrid" class="mt-5 grid sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden surprise section -->
+    <section id="surpriseSection" class="max-w-6xl mx-auto px-5 pb-16 hidden">
+      <div class="glass glow rounded-3xl p-6 sm:p-10">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold">
+              <span class="gradtext">Epa</span>, amar <span class="text-rose-300">My bacca pakhi</span>—
+              ami tomar sathe notun bochor ta celebrate korte chai.
+            </h2>
+            <p class="text-white/75 mt-2 max-w-3xl">
+              Tomar hate haath rekhe ami ekta promise kori: ami tomar shathe shune jabo, bojhar chesta korbo, ar protidin tomake aro beshi respect & bhalobasha dibo.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button id="musicBtn" class="rounded-2xl px-5 py-3 font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition">Soft music</button>
+            <button id="fireworkBtn" class="rounded-2xl px-5 py-3 font-semibold bg-violet-500/80 hover:bg-violet-400 text-[#0b1020] transition shadow-lg shadow-violet-500/20">Fireworks</button>
+            <button id="confettiBtn" class="rounded-2xl px-5 py-3 font-semibold bg-cyan-400/80 hover:bg-cyan-300 text-[#0b1020] transition shadow-lg shadow-cyan-400/20">Confetti</button>
+          </div>
+        </div>
+
+        <div class="mt-8 grid lg:grid-cols-3 gap-5">
+          <div class="glass rounded-2xl p-5">
+            <p class="text-xs tracking-widest uppercase text-white/60">Ekta chotto kobita</p>
+            <p class="mt-3 text-lg leading-relaxed">
+              "Tumi jodi thako pashe, raat o lage alo—<br>
+              tomar ekta hashite, amar mon hoy bhalo. <br>
+              Notun bochor asuk, amader golpo notun—<br>
+              kintu amar bhalobasha thakbe chirodin puraton."
+            </p>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <p class="text-xs tracking-widest uppercase text-white/60">Amader chotto bucket list</p>
+            <ul class="mt-3 space-y-2 text-white/80">
+              <li>• Ekta shokal—chaa, brishti, ar tumi.</li>
+              <li>• Ekta chotto trip—just amra 2jon.</li>
+              <li>• Ranna: ami help korbo (kintu taste tester ami).</li>
+              <li>• Ekta date night—phone off, heart on.</li>
+              <li>• Prottek mashe 1ta “kotha raat”—shudhu amader.</li>
+            </ul>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <p class="text-xs tracking-widest uppercase text-white/60">Amar last line</p>
+            <p class="mt-3 text-lg leading-relaxed">
+              Epa, tumi amar shanti o amar paglamir shera sathi. <span class="text-rose-200 font-semibold">Ami tomake bhalobashi</span>—ajke, agami kal, ar prottek notun bochor e.
+            </p>
+            <button id="copyLine" class="mt-4 w-full rounded-xl px-3 py-2 font-semibold bg-rose-500/90 hover:bg-rose-400 text-[#0b1020] transition">Copy last line</button>
+            <p id="copyHint" class="mt-2 text-xs text-white/60"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="max-w-6xl mx-auto px-5 pb-10">
+      <div class="text-center text-white/55 text-sm">
+        Made with bhalobasha — shudhu tomar jonno, <span class="text-rose-200">My bacca pakhi</span>.
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Utilities
+    const $ = (s) => document.querySelector(s);
+    const rand = (a,b)=>Math.random()*(b-a)+a;
+
+    // ---------- Floating hearts
+    const heartsLayer = document.getElementById('heartsLayer');
+    const heartColors = ['#fb7185', '#fda4af', '#a78bfa', '#c4b5fd', '#22d3ee'];
+
+    function spawnHeart(opts={}){
+      const d = document.createElement('div');
+      d.className = 'heart';
+      const size = opts.size ?? rand(10, 18);
+      d.style.width = size+'px';
+      d.style.height = size+'px';
+      d.style.color = opts.color ?? heartColors[(Math.random()*heartColors.length)|0];
+      d.style.left = (opts.left ?? rand(0, 100)) + 'vw';
+      d.style.setProperty('--x', (opts.drift ?? rand(-40, 40)) + 'px');
+      d.style.setProperty('--s', (opts.scale ?? rand(.75, 1.6)).toFixed(2));
+      const dur = opts.duration ?? rand(8, 15);
+      d.style.animation = `floatUp ${dur}s linear ${opts.delay ?? 0}s 1`;
+      heartsLayer.appendChild(d);
+      setTimeout(()=>d.remove(), (dur + (opts.delay ?? 0))*1000);
+    }
+
+    function heartBurst(count=18){
+      for(let i=0;i<count;i++){
+        spawnHeart({left: rand(15, 85), drift: rand(-90, 90), size: rand(10, 22), duration: rand(6, 12)});
+      }
+    }
+
+    // ambient hearts
+    let heartTimer = null;
+    function startHearts(){
+      if(heartTimer) return;
+      heartTimer = setInterval(()=>spawnHeart(), 650);
+    }
+    startHearts();
+
+    // ---------- Countdown
+    const countdownEl = document.getElementById('countdown');
+    const midnightLine = document.getElementById('midnightLine');
+
+    function nextJan1(){
+      const now = new Date();
+      const year = now.getFullYear();
+      const target = new Date(year+1, 0, 1, 0, 0, 0, 0);
+      return target;
+    }
+
+    let midnightTriggered = false;
+    function formatCountdown(ms){
+      if(ms <= 0) return '0d 00h 00m 00s';
+      const s = Math.floor(ms/1000);
+      const d = Math.floor(s/86400);
+      const h = Math.floor((s%86400)/3600);
+      const m = Math.floor((s%3600)/60);
+      const ss = s%60;
+      const pad = (n)=>String(n).padStart(2,'0');
+      return `${d}d ${pad(h)}h ${pad(m)}m ${pad(ss)}s`;
+    }
+
+    function tickCountdown(){
+      const now = new Date();
+      const target = nextJan1();
+      const ms = target - now;
+      countdownEl.textContent = formatCountdown(ms);
+
+      if(ms <= 0 && !midnightTriggered){
+        midnightTriggered = true;
+        midnightLine.textContent = 'Shubho Notun Bochor! Fireworks cholche...';
+        revealSurprise();
+        runFireworks(4500);
+        runConfetti(3200);
+        heartBurst(26);
+      }
+    }
+    tickCountdown();
+    setInterval(tickCountdown, 250);
+
+    // ---------- Love letter (typewriter)
+    const letter = [
+      "Epa... amar My bacca pakhi—ei notun bochore ami tomar kache ekta kotha bolte chai.",
+      "Tumi jokhon hashcho, amar bhitore onek din por shanti ashhe. Tumi jokhon chinta koro, ami chai tomar mon ta halka korte.",
+      "Ami perfect na—kintu ami tomar jonno protidin better howar chesta kori. Tomar bhalobasha amar sobcheye boro strength.",
+      "Ei bochorer protita din ami chai tomar jonno safe, soft, ar bhalo thakuk—ar tumi jeno nijeke aro beshi valobasho.",
+      "Shubho Notun Bochor, Epa. Ami tomake bhalobashi—amar shobcheye priyo pakhi."
+    ];
+
+    const letterEls = [
+      $('#letterLine1'), $('#letterLine2'), $('#letterLine3'), $('#letterLine4'), $('#letterLine5')
+    ];
+
+    let typing = false;
+    function clearLetter(){
+      letterEls.forEach(el=>{el.textContent=''; el.classList.remove('caret');});
+    }
+
+    async function typeLine(el, text, speed=22){
+      el.classList.add('caret');
+      el.textContent = '';
+      for(let i=0;i<text.length;i++){
+        el.textContent += text[i];
+        // Slight natural rhythm
+        const extra = (text[i] === '.' || text[i] === '—') ? 180 : (text[i] === ',' ? 90 : 0);
+        await new Promise(r=>setTimeout(r, speed + extra));
+      }
+      el.classList.remove('caret');
+    }
+
+    async function typeLetter(){
+      if(typing) return;
+      typing = true;
+      clearLetter();
+      for(let i=0;i<letter.length;i++){
+        await typeLine(letterEls[i], letter[i], 18);
+        await new Promise(r=>setTimeout(r, 250));
+      }
+      typing = false;
+    }
+
+    function showLetterInstant(){
+      typing = false;
+      letterEls.forEach((el,i)=>{el.textContent = letter[i]; el.classList.remove('caret');});
+    }
+
+    $('#typeBtn').addEventListener('click', ()=>{ typeLetter(); });
+    $('#instantBtn').addEventListener('click', ()=>{ showLetterInstant(); });
+
+    // Auto start typing a bit after load
+    setTimeout(()=>typeLetter(), 650);
+
+    // ---------- Feedback buttons
+    const feedback = $('#feedback');
+    function setFeedback(msg){
+      feedback.textContent = msg;
+      feedback.animate([{opacity:0, transform:'translateY(6px)'},{opacity:1, transform:'translateY(0px)'}],{duration:220, easing:'ease-out'});
+    }
+
+    $('#kissBtn').addEventListener('click', ()=>{ heartBurst(14); setFeedback('Mwah 😚 (virtual). Epa, tomar jonno!'); });
+    $('#hugBtn').addEventListener('click', ()=>{ heartBurst(18); setFeedback('Joriye dhorলাম 🤍. Tumi safe, tumi amar.'); });
+    $('#sparkBtn').addEventListener('click', ()=>{ heartBurst(24); setFeedback('Aro bhalobashar heart chole ashlo...'); });
+
+    // ---------- Daily romantic line generator
+    const lines = [
+      "Tumi amar din er shuru, raat er shesh.",
+      "Tomar naam ‘Epa’—kintu amar moner dike tumi ‘bacca pakhi’.",
+      "Ami jodi bhul o kori, tomar kache firey asha amar thik thaka.",
+      "Tomar chokher dike takale amar shob tension chole jay.",
+      "Tumi amar prithibir shobcheye mishti shanti.",
+      "Notun bochor e ami chai—amra aro beshi ‘amra’ hoye jai.",
+      "Tumi thakle, amar chotto chotto din o special hoye jay.",
+      "Ami tomar sathe thakte chai—kotha, nishshobdo, sob kichu te.",
+      "Tomar hashir shobdo ta amar favourite gaan.",
+      "Epa, amar bhalobasha tomar jonno protidin notun.",
+    ];
+
+    function pickLine(){
+      return lines[(Math.random()*lines.length)|0];
+    }
+
+    const dailyLine = $('#dailyLine');
+    function setDailyLine(line){
+      dailyLine.textContent = line;
+    }
+    setDailyLine(pickLine());
+    $('#newLineBtn').addEventListener('click', ()=>{ setDailyLine(pickLine()); heartBurst(8); });
+
+    // ---------- Photo upload preview
+    const photoInput = $('#photoInput');
+    const photoPreview = $('#photoPreview');
+    const photoPlaceholder = $('#photoPlaceholder');
+
+    photoInput.addEventListener('change', (e)=>{
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const url = URL.createObjectURL(file);
+      photoPreview.src = url;
+      photoPreview.classList.remove('hidden');
+      photoPlaceholder.classList.add('hidden');
+      heartBurst(12);
+      setFeedback('Wah! Chobi ta dekhtei mon ta aro bhalo hoye gelo.');
+    });
+
+    // ---------- Reasons grid
+    const reasons = [
+      "Tumi khub caring.",
+      "Tomar hashi amar favourite.",
+      "Tumi amar bari mone hoy.",
+      "Tumi amar kotha shono.",
+      "Tumi shob kichu te beauty dekho.",
+      "Tumi strong, kintu soft o.",
+      "Tumi amar paglamikeo bhalobasho.",
+      "Tumi amake motivate koro.",
+      "Tumi amake ‘ami’ thakte dao.",
+      "Tumi amar dukkho komao.",
+      "Tumi amar shopno gulo ke real mone করাও.",
+      "Tumi Epa—tai."
+    ];
+
+    const reasonsGrid = $('#reasonsGrid');
+    function renderReasons(arr){
+      reasonsGrid.innerHTML = '';
+      arr.forEach((txt, i)=>{
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-4 border border-white/10 hover:border-white/20 transition';
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-1 w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center font-bold text-rose-200">${i+1}</div>
+            <p class="text-white/85 leading-relaxed">${txt}</p>
+          </div>
+        `;
+        reasonsGrid.appendChild(card);
+      });
+    }
+    renderReasons(reasons);
+
+    $('#shuffleReasons').addEventListener('click', ()=>{
+      const a = reasons.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = (Math.random()*(i+1))|0;
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      renderReasons(a);
+      heartBurst(10);
+    });
+
+    // ---------- Surprise section
+    const surpriseSection = $('#surpriseSection');
+    function revealSurprise(){
+      if(!surpriseSection.classList.contains('hidden')) return;
+      surpriseSection.classList.remove('hidden');
+      surpriseSection.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    $('#surpriseBtn').addEventListener('click', ()=>{
+      revealSurprise();
+      runConfetti(2200);
+      heartBurst(20);
+    });
+
+    // ---------- Soft music (WebAudio) - simple romantic pad
+    let audioCtx = null;
+    let musicOn = false;
+    let musicNodes = [];
+
+    function startMusic(){
+      if(musicOn) return;
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+
+      const master = audioCtx.createGain();
+      master.gain.value = 0.045;
+      master.connect(audioCtx.destination);
+
+      const reverb = audioCtx.createDelay(5.0);
+      reverb.delayTime.value = 0.18;
+      const fb = audioCtx.createGain();
+      fb.gain.value = 0.35;
+      reverb.connect(fb);
+      fb.connect(reverb);
+      reverb.connect(master);
+
+      function voice(freq, type){
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.25, now + 1.0);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 10.0);
+        o.connect(g);
+        g.connect(reverb);
+        o.start(now);
+        o.stop(now + 10.2);
+        return {o,g};
+      }
+
+      // chord progression (A minor-ish, romantic)
+      const freqs = [220, 261.63, 329.63, 392.00];
+      const voices = [
+        voice(freqs[0], 'sine'),
+        voice(freqs[1], 'triangle'),
+        voice(freqs[2], 'triangle'),
+        voice(freqs[3], 'sine')
+      ];
+
+      // gentle lfo
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.frequency.value = 0.12;
+      lfoGain.gain.value = 6;
+      lfo.connect(lfoGain);
+      lfoGain.connect(voices[2].o.frequency);
+      lfo.start();
+
+      musicNodes = [master, reverb, fb, lfo, lfoGain, ...voices.map(v=>v.o), ...voices.map(v=>v.g)];
+      musicOn = true;
+      $('#musicBtn').textContent = 'Music off';
+      setFeedback('Soft music cholche... Epa, shune dekh.');
+      heartBurst(10);
+
+      // restart loop
+      setTimeout(()=>{ if(musicOn) startMusicLoop(); }, 9800);
+    }
+
+    function startMusicLoop(){
+      // schedule a new pad layer for continuity
+      if(!musicOn) return;
+      startMusic();
+    }
+
+    function stopMusic(){
+      musicOn = false;
+      $('#musicBtn').textContent = 'Soft music';
+      try{
+        musicNodes.forEach(n=>{ try{ n.disconnect(); }catch(e){} });
+        musicNodes = [];
+      }catch(e){}
+      setFeedback('Music off. (Tumi chaile abar on korte paro.)');
+    }
+
+    $('#musicBtn').addEventListener('click', async ()=>{
+      try{
+        if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if(audioCtx.state === 'suspended') await audioCtx.resume();
+      }catch(e){}
+      if(!musicOn) startMusic(); else stopMusic();
+    });
+
+    // ---------- Confetti + Fireworks on canvas
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas(){
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    let fxRunning = false;
+    let particles = [];
+    let fxEndAt = 0;
+
+    function addConfetti(){
+      const x = rand(0, window.innerWidth);
+      const y = -10;
+      const colors = ['#fb7185','#a78bfa','#22d3ee','#fbbf24','#34d399','#f472b6'];
+      particles.push({
+        kind:'confetti',
+        x, y,
+        vx: rand(-1.2, 1.2),
+        vy: rand(2.2, 4.6),
+        rot: rand(0, Math.PI*2),
+        vr: rand(-0.18, 0.18),
+        w: rand(6, 10),
+        h: rand(10, 16),
+        color: colors[(Math.random()*colors.length)|0],
+        life: rand(140, 220)
+      });
+    }
+
+    function burstFirework(){
+      const x = rand(window.innerWidth*0.15, window.innerWidth*0.85);
+      const y = rand(window.innerHeight*0.15, window.innerHeight*0.55);
+      const colors = ['#fb7185','#a78bfa','#22d3ee','#fde68a','#93c5fd','#fda4af'];
+      const base = colors[(Math.random()*colors.length)|0];
+      const n = (Math.random()*30+50)|0;
+      for(let i=0;i<n;i++){
+        const a = (i/n) * Math.PI*2 + rand(-0.06, 0.06);
+        const sp = rand(1.4, 4.4);
+        particles.push({
+          kind:'spark',
+          x, y,
+          vx: Math.cos(a)*sp,
+          vy: Math.sin(a)*sp,
+          color: base,
+          r: rand(1.2, 2.2),
+          life: rand(50, 110),
+          g: rand(0.025, 0.06)
+        });
+      }
+    }
+
+    function runFXLoop(){
+      if(!fxRunning) return;
+      ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+
+      // subtle fade trail
+      ctx.fillStyle = 'rgba(6,8,20,0.18)';
+      ctx.fillRect(0,0,window.innerWidth, window.innerHeight);
+
+      // update & draw
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.life -= 1;
+        if(p.kind === 'confetti'){
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.vy *= 0.995;
+          p.vy += 0.03;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.min(1, p.life/60);
+          ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          ctx.restore();
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.g;
+          p.vx *= 0.99;
+          p.vy *= 0.99;
+
+          ctx.beginPath();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.min(1, p.life/50);
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        if(p.life <= 0 || p.y > window.innerHeight + 80){
+          particles.splice(i,1);
+        }
+      }
+
+      ctx.globalAlpha = 1;
+
+      if(Date.now() < fxEndAt || particles.length>0){
+        requestAnimationFrame(runFXLoop);
+      } else {
+        fxRunning = false;
+        ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+      }
+    }
+
+    function runConfetti(duration=2000){
+      const start = Date.now();
+      fxEndAt = Math.max(fxEndAt, start + duration);
+      fxRunning = true;
+
+      const interval = setInterval(()=>{
+        for(let i=0;i<8;i++) addConfetti();
+        if(Date.now() - start > duration) clearInterval(interval);
+      }, 90);
+
+      requestAnimationFrame(runFXLoop);
+    }
+
+    function runFireworks(duration=2500){
+      const start = Date.now();
+      fxEndAt = Math.max(fxEndAt, start + duration);
+      fxRunning = true;
+
+      const interval = setInterval(()=>{
+        burstFirework();
+        if(Math.random() < 0.35) burstFirework();
+        if(Date.now() - start > duration) clearInterval(interval);
+      }, 420);
+
+      requestAnimationFrame(runFXLoop);
+    }
+
+    $('#confettiBtn').addEventListener('click', ()=>{ runConfetti(2600); heartBurst(18); setFeedback('Confetti for my bacca pakhi!'); });
+    $('#fireworkBtn').addEventListener('click', ()=>{ runFireworks(3200); heartBurst(18); setFeedback('Fireworks! Shubho Notun Bochor, Epa!'); });
+
+    // ---------- Copy last line
+    $('#copyLine').addEventListener('click', async ()=>{
+      const text = "Epa, tumi amar shanti o amar paglamir shera sathi. Ami tomake bhalobashi—ajke, agami kal, ar prottek notun bochor e.";
+      try{
+        await navigator.clipboard.writeText(text);
+        $('#copyHint').textContent = 'Copied. Ekhon tumi chaile amake pathate paro 😊';
+      } catch(e){
+        $('#copyHint').textContent = 'Copy korte parlam na (browser restriction). Line ta manually select kore copy koro.';
+      }
+    });
+
+    // ---------- Extra trigger on initial load
+    // A tiny sparkle at start
+    setTimeout(()=>{ heartBurst(10); }, 900);
+  </script>
+</body>
+</html>
